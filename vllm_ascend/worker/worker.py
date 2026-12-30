@@ -128,6 +128,7 @@ from vllm_ascend.utils import (
     shared_expert_tp_enable,
     speculator_uses_target_hidden_states,
 )
+from vllm_ascend.worker.gloo import configure_gloo_interface
 from vllm_ascend.worker.sentinel.npu_worker_sentinel import WorkerSentinel, fault_barrier_wrapper
 
 if TYPE_CHECKING:
@@ -1496,6 +1497,8 @@ class NPUWorker(GPUWorker):
     def _init_worker_distributed_environment(self) -> None:
         """Initialize the distributed environment."""
         init_batch_invariance()
+        if self.parallel_config.pipeline_parallel_size > 1 and self.parallel_config.nnodes_within_dp > 1:
+            configure_gloo_interface(self.parallel_config.master_addr, self.parallel_config.master_port)
         init_distributed_environment(
             self.parallel_config.world_size, self.rank, self.distributed_init_method, self.local_rank, "hccl"
         )
